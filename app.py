@@ -9,7 +9,7 @@ flights = [
 
 def home_page():
     st.title("Flight Reservation System")
-    st.write("Welcome! Yahan se aap flights dekh kar ticket book kar sakte hain.")
+    st.write("Welcome! Book your Flights here.")
     st.subheader("Available Flights")
     st.dataframe(flights)
 
