@@ -6,17 +6,34 @@ flights = [
     {"Flight ID": "AB210", "Airline": "AirBlue", "From": "Islamabad", "To": "Lahore", "Date": "2026-12-07", "Price": 12000},
 ]
 
+cities = ["All", "Lahore", "Karachi", "Islamabad"]
+
 
 def home_page():
     st.title("Flight Reservation System")
-    st.write("Welcome! Book your Flights here.")
+    st.write("Welcome! Yahan se aap flights dekh kar ticket book kar sakte hain.")
     st.subheader("Available Flights")
     st.dataframe(flights)
 
 
 def search_page():
     st.title("Search Flights")
-    st.write("Coming soon")
+    source = st.selectbox("From", cities)
+    destination = st.selectbox("To", cities)
+
+    results = []
+    for flight in flights:
+        if source != "All" and flight["From"] != source:
+            continue
+        if destination != "All" and flight["To"] != destination:
+            continue
+        results.append(flight)
+
+    if len(results) > 0:
+        st.success(f"{len(results)} flight(s) mili")
+        st.dataframe(results)
+    else:
+        st.warning("Is route par koi flight nahi mili")
 
 
 def book_page():
