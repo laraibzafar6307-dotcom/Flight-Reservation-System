@@ -14,14 +14,3 @@ class Passenger:
         print("Age:", self.age)
         print("Phone:", self.phone)
         print("Email:", self.email)
-
-
-passenger1 = Passenger(
-    1,
-    "Laraib",
-    19,
-    "03001234567",
-    "laraib@gmail.com"
-)
-
-passenger1.display_passenger()
