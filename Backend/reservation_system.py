@@ -116,6 +116,7 @@ class ReservationSystem:
 
         print("Bookings Saved Successfully")
 
+    # Add New Flight
     def add_flight(self, flight):
 
         for existing_flight in self.flights:
@@ -129,18 +130,74 @@ class ReservationSystem:
         print("Flight Added Successfully")
         return True
 
+    # Search Flight
     def search_flight(self, source, destination):
 
         found = False
 
         for flight in self.flights:
-            if flight.source == source and flight.destination == destination:
+            if flight.source.lower() == source.lower() and flight.destination.lower() == destination.lower():
                 flight.display_flight()
                 found = True
 
         if not found:
             print("Flight Not Found")
 
+    # Update Existing Flight
+    def update_flight(self, flight_id, source, destination, date, time, price, total_seats):
+
+        for flight in self.flights:
+
+            if flight.flight_id == flight_id:
+
+                confirmed_bookings = sum(
+                    1 for booking in self.bookings
+                    if booking.flight.flight_id == flight_id
+                    and booking.status == "Confirmed"
+                )
+
+                if total_seats < confirmed_bookings:
+                    print("Total seats cannot be less than confirmed bookings")
+                    return False
+
+                flight.source = source
+                flight.destination = destination
+                flight.date = date
+                flight.time = time
+                flight.price = price
+                flight.total_seats = total_seats
+                flight.available_seats = total_seats - confirmed_bookings
+
+                self.save_flights()
+
+                print("Flight Updated Successfully")
+                return True
+
+        print("Flight Not Found")
+        return False
+
+    # Delete Existing Flight
+    def delete_flight(self, flight_id):
+
+        for flight in self.flights:
+
+            if flight.flight_id == flight_id:
+
+                for booking in self.bookings:
+                    if booking.flight.flight_id == flight_id:
+                        print("Cannot Delete Flight Because Booking Records Exist")
+                        return False
+
+                self.flights.remove(flight)
+                self.save_flights()
+
+                print("Flight Deleted Successfully")
+                return True
+
+        print("Flight Not Found")
+        return False
+
+    # Book Flight
     def book_flight(self, booking):
 
         if booking.flight.available_seats > 0:
@@ -151,9 +208,12 @@ class ReservationSystem:
             self.save_bookings()
 
             print("Ticket Booked Successfully")
-        else:
-            print("No Seats Available")
+            return True
 
+        print("No Seats Available")
+        return False
+
+    # Cancel Booking
     def cancel_booking(self, booking_id):
 
         for booking in self.bookings:
