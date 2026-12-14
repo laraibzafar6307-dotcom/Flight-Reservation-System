@@ -1,7 +1,8 @@
-
 import streamlit as st
 import re
+import io
 
+from reportlab.pdfgen import canvas
 from Backend.reservation_system import ReservationSystem
 from Backend.flight import Flight
 from Backend.passenger import Passenger
@@ -19,6 +20,44 @@ system = ReservationSystem()
 # Demo Admin Credentials
 ADMIN_USERNAME = "admin"
 ADMIN_PASSWORD = "admin123"
+
+
+# GENERATE PDF TICKET
+def generate_ticket_pdf(booking):
+
+    buffer = io.BytesIO()
+
+    pdf = canvas.Canvas(buffer)
+
+    pdf.setTitle("Flight Booking Ticket")
+
+    pdf.setFont("Helvetica-Bold", 20)
+    pdf.drawString(170, 780, "FLIGHT BOOKING TICKET")
+
+    pdf.setFont("Helvetica", 12)
+
+    pdf.drawString(50, 730, f"Booking ID: {booking.booking_id}")
+    pdf.drawString(50, 700, f"Passenger Name: {booking.passenger.name}")
+    pdf.drawString(50, 670, f"Flight ID: {booking.flight.flight_id}")
+
+    pdf.drawString(
+        50, 640,
+        f"Route: {booking.flight.source} - {booking.flight.destination}"
+    )
+
+    pdf.drawString(50, 610, f"Date: {booking.flight.date}")
+    pdf.drawString(50, 580, f"Time: {booking.flight.time}")
+    pdf.drawString(50, 550, f"Ticket Price: Rs. {booking.flight.price}")
+    pdf.drawString(50, 520, f"Status: {booking.status}")
+
+    pdf.setFont("Helvetica-Bold", 11)
+    pdf.drawString(50, 460, "Thank you for booking with us!")
+
+    pdf.save()
+
+    buffer.seek(0)
+
+    return buffer.getvalue()
 
 
 # SESSION STATE
@@ -111,8 +150,6 @@ def search_flights_page():
                 st.warning("No flights found for this route.")
 
 
-
-
 # ---------------- BOOK TICKET ----------------
 
 def book_ticket_page():
@@ -198,9 +235,19 @@ def book_ticket_page():
 
             if result:
                 st.success("Ticket Booked Successfully!")
+
                 st.write("Booking ID:", booking_id)
                 st.write("Passenger Name:", name)
                 st.write("Flight ID:", selected_flight.flight_id)
+
+                pdf_data = generate_ticket_pdf(booking)
+
+                st.download_button(
+                    label="Download Ticket PDF",
+                    data=pdf_data,
+                    file_name=f"Ticket_{booking_id}.pdf",
+                    mime="application/pdf"
+                )
 
             else:
                 st.error("Booking could not be completed.")
@@ -303,7 +350,6 @@ def admin_dashboard():
     col3.metric("Confirmed Bookings", confirmed_bookings)
     col4.metric("Available Seats", available_seats)
 
-
 # ---------------- MANAGE FLIGHTS ----------------
 
 def manage_flights_page():
@@ -316,40 +362,19 @@ def manage_flights_page():
         horizontal=True
     )
 
-    # ADD FLIGHT
-
     if action == "Add Flight":
 
         st.subheader("Add New Flight")
 
         with st.form("add_flight_form"):
 
-            flight_id = st.number_input(
-                "Flight ID",
-                min_value=1,
-                step=1
-            )
-
+            flight_id = st.number_input("Flight ID", min_value=1, step=1)
             source = st.text_input("Source City")
             destination = st.text_input("Destination City")
             date = st.date_input("Flight Date")
-
-            time = st.text_input(
-                "Flight Time",
-                placeholder="Example: 10:00 AM"
-            )
-
-            price = st.number_input(
-                "Ticket Price",
-                min_value=1,
-                step=500
-            )
-
-            total_seats = st.number_input(
-                "Total Seats",
-                min_value=1,
-                step=1
-            )
+            time = st.text_input("Flight Time")
+            price = st.number_input("Ticket Price", min_value=1, step=500)
+            total_seats = st.number_input("Total Seats", min_value=1, step=1)
 
             submit = st.form_submit_button("Add Flight")
 
@@ -362,7 +387,6 @@ def manage_flights_page():
                 st.warning("Source and destination must be different.")
 
             else:
-
                 new_flight = Flight(
                     int(flight_id),
                     source.strip(),
@@ -373,29 +397,21 @@ def manage_flights_page():
                     int(total_seats)
                 )
 
-                result = system.add_flight(new_flight)
-
-                if result:
+                if system.add_flight(new_flight):
                     st.success("Flight Added Successfully!")
-
+                    st.rerun()
                 else:
                     st.error("Flight ID already exists.")
-
-    # VIEW ALL FLIGHTS
 
     elif action == "View All Flights":
 
         st.subheader("All Flights")
-
         flights_data = get_flight_data()
 
         if flights_data:
             st.dataframe(flights_data, use_container_width=True)
-
         else:
             st.info("No flights available.")
-
-    # UPDATE FLIGHT
 
     elif action == "Update Flight":
 
@@ -406,50 +422,21 @@ def manage_flights_page():
             return
 
         flight_options = {
-            f"{flight.flight_id} - {flight.source} to {flight.destination}": flight
-            for flight in system.flights
+            f"{f.flight_id} - {f.source} to {f.destination}": f
+            for f in system.flights
         }
 
-        selected = st.selectbox(
-            "Select Flight",
-            list(flight_options.keys())
-        )
-
+        selected = st.selectbox("Select Flight", list(flight_options.keys()))
         selected_flight = flight_options[selected]
 
         with st.form("update_flight_form"):
 
-            source = st.text_input(
-                "Source City",
-                value=selected_flight.source
-            )
-
-            destination = st.text_input(
-                "Destination City",
-                value=selected_flight.destination
-            )
-
-            date = st.text_input(
-                "Flight Date (YYYY-MM-DD)",
-                value=selected_flight.date
-            )
-
-            time = st.text_input(
-                "Flight Time",
-                value=selected_flight.time
-            )
-
-            price = st.number_input(
-                "Ticket Price",
-                min_value=1,
-                value=int(selected_flight.price)
-            )
-
-            total_seats = st.number_input(
-                "Total Seats",
-                min_value=1,
-                value=int(selected_flight.total_seats)
-            )
+            source = st.text_input("Source City", value=selected_flight.source)
+            destination = st.text_input("Destination City", value=selected_flight.destination)
+            date = st.text_input("Flight Date", value=selected_flight.date)
+            time = st.text_input("Flight Time", value=selected_flight.time)
+            price = st.number_input("Ticket Price", min_value=1, value=int(selected_flight.price))
+            total_seats = st.number_input("Total Seats", min_value=1, value=int(selected_flight.total_seats))
 
             update = st.form_submit_button("Update Flight")
 
@@ -462,7 +449,6 @@ def manage_flights_page():
                 st.warning("Source and destination must be different.")
 
             else:
-
                 result = system.update_flight(
                     selected_flight.flight_id,
                     source.strip(),
@@ -475,11 +461,9 @@ def manage_flights_page():
 
                 if result:
                     st.success("Flight Updated Successfully!")
-
+                    st.rerun()
                 else:
                     st.error("Flight could not be updated.")
-
-    # DELETE FLIGHT
 
     elif action == "Delete Flight":
 
@@ -490,19 +474,12 @@ def manage_flights_page():
             return
 
         flight_options = {
-            f"{flight.flight_id} - {flight.source} to {flight.destination}": flight
-            for flight in system.flights
+            f"{f.flight_id} - {f.source} to {f.destination}": f
+            for f in system.flights
         }
 
-        selected = st.selectbox(
-            "Select Flight to Delete",
-            list(flight_options.keys())
-        )
-
+        selected = st.selectbox("Select Flight to Delete", list(flight_options.keys()))
         selected_flight = flight_options[selected]
-
-        st.write("Selected Flight ID:", selected_flight.flight_id)
-        st.write("Route:", selected_flight.source, "to", selected_flight.destination)
 
         if st.button("Delete Selected Flight"):
 
@@ -510,7 +487,7 @@ def manage_flights_page():
 
             if result:
                 st.success("Flight Deleted Successfully!")
-
+                st.rerun()
             else:
                 st.error("Flight cannot be deleted because booking records exist.")
 
@@ -566,25 +543,18 @@ def main():
     elif page == "Admin":
 
         if not st.session_state.admin_logged_in:
-
             admin_login_page()
 
         else:
-
             st.sidebar.success("Admin Logged In")
 
             if st.sidebar.button("Admin Logout"):
                 st.session_state.admin_logged_in = False
-                st.success("Admin Logged Out Successfully!")
                 st.rerun()
 
             admin_page = st.selectbox(
                 "Admin Options",
-                [
-                    "Dashboard",
-                    "Manage Flights",
-                    "View All Bookings"
-                ]
+                ["Dashboard", "Manage Flights", "View All Bookings"]
             )
 
             if admin_page == "Dashboard":
