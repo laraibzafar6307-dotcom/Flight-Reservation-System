@@ -2,6 +2,7 @@
 from Backend.flight import Flight
 from Backend.passenger import Passenger
 from Backend.booking import Booking
+
 import json
 from pathlib import Path
 
@@ -120,11 +121,13 @@ class ReservationSystem:
         for existing_flight in self.flights:
             if existing_flight.flight_id == flight.flight_id:
                 print("Flight Already Exists")
-                return
+                return False
 
         self.flights.append(flight)
         self.save_flights()
+
         print("Flight Added Successfully")
+        return True
 
     def search_flight(self, source, destination):
 
@@ -154,14 +157,17 @@ class ReservationSystem:
     def cancel_booking(self, booking_id):
 
         for booking in self.bookings:
-            if booking.booking_id == booking_id and booking.status == "Confirmed":
-
+            if (
+                booking.booking_id == booking_id
+                and booking.status == "Confirmed"
+            ):
                 booking.cancel_booking()
                 booking.flight.available_seats += 1
 
                 self.save_flights()
                 self.save_bookings()
 
-                return
+                return True
 
         print("Booking Not Found")
+        return False
