@@ -1,0 +1,13 @@
+[
+    {
+        "flight_id": 101,
+        "source": "Lahore",
+        "destination": "Karachi",
+        "date": "2026-12-20",
+        "time": "10:00 AM",
+        "price": 15000,
+        "total_seats": 50,
+        "available_seats": 50
+
+    }
+]
