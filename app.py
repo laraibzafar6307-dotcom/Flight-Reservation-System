@@ -1,4 +1,11 @@
+
 import streamlit as st
+
+from Backend.reservation_system import ReservationSystem
+from Backend.flight import Flight
+from Backend.passenger import Passenger
+from Backend.booking import Booking
+
 
 st.set_page_config(
     page_title="Flight Reservation System",
@@ -6,13 +13,25 @@ st.set_page_config(
     layout="wide"
 )
 
-flights = [
-    {"Flight ID": "PK301", "Airline": "PIA", "From": "Lahore", "To": "Karachi", "Date": "2026-12-15", "Price": 18000},
-    {"Flight ID": "PK302", "Airline": "PIA", "From": "Karachi", "To": "Islamabad", "Date": "2026-12-16", "Price": 20000},
-    {"Flight ID": "AB210", "Airline": "AirBlue", "From": "Islamabad", "To": "Lahore", "Date": "2026-12-17", "Price": 12000},
-]
+# Backend system
+system = ReservationSystem()
 
-cities = ["All", "Lahore", "Karachi", "Islamabad"]
+
+def get_flight_data():
+    flights_data = []
+
+    for flight in system.flights:
+        flights_data.append({
+            "Flight ID": flight.flight_id,
+            "From": flight.source,
+            "To": flight.destination,
+            "Date": flight.date,
+            "Time": flight.time,
+            "Price": flight.price,
+            "Available Seats": flight.available_seats
+        })
+
+    return flights_data
 
 
 def home_page():
@@ -20,21 +39,30 @@ def home_page():
     st.write("Welcome! Yahan se aap flights dekh kar ticket book kar sakte hain.")
 
     st.subheader("Available Flights")
-    st.dataframe(flights, use_container_width=True)
+
+    flights_data = get_flight_data()
+
+    if flights_data:
+        st.dataframe(flights_data, use_container_width=True)
+    else:
+        st.info("No flights available.")
 
 
 def search_flights_page():
     st.title("Search Flights")
 
-    source = st.selectbox(
-        "Select Departure City",
-        cities[1:]
-    )
+    cities = sorted(set(
+        flight.source for flight in system.flights
+    ) | set(
+        flight.destination for flight in system.flights
+    ))
 
-    destination = st.selectbox(
-        "Select Destination City",
-        cities[1:]
-    )
+    if not cities:
+        st.info("No flights available for searching.")
+        return
+
+    source = st.selectbox("Select Departure City", cities)
+    destination = st.selectbox("Select Destination City", cities)
 
     if st.button("Search Flights"):
         if source == destination:
@@ -42,9 +70,17 @@ def search_flights_page():
         else:
             found_flights = []
 
-            for flight in flights:
-                if flight["From"] == source and flight["To"] == destination:
-                    found_flights.append(flight)
+            for flight in system.flights:
+                if flight.source == source and flight.destination == destination:
+                    found_flights.append({
+                        "Flight ID": flight.flight_id,
+                        "From": flight.source,
+                        "To": flight.destination,
+                        "Date": flight.date,
+                        "Time": flight.time,
+                        "Price": flight.price,
+                        "Available Seats": flight.available_seats
+                    })
 
             if found_flights:
                 st.success("Flights Found!")
@@ -56,64 +92,112 @@ def search_flights_page():
 def book_ticket_page():
     st.title("Book Your Ticket")
 
-    flight_ids = [flight["Flight ID"] for flight in flights]
+    available_flights = [
+        flight for flight in system.flights
+        if flight.available_seats > 0
+    ]
 
-    selected_flight = st.selectbox(
+    if not available_flights:
+        st.warning("Currently no seats are available.")
+        return
+
+    flight_options = {
+        f"Flight {flight.flight_id}: {flight.source} to {flight.destination}": flight
+        for flight in available_flights
+    }
+
+    selected_option = st.selectbox(
         "Select Flight",
-        flight_ids
+        list(flight_options.keys())
     )
+
+    selected_flight = flight_options[selected_option]
 
     st.subheader("Passenger Details")
 
-    name = st.text_input("Passenger Name")
-    age = st.number_input("Age", min_value=1, max_value=100, step=1)
-    phone = st.text_input("Phone Number")
-    email = st.text_input("Email Address")
+    with st.form("booking_form"):
+        name = st.text_input("Passenger Name")
+        age = st.number_input("Age", min_value=1, max_value=100, step=1)
+        phone = st.text_input("Phone Number")
+        email = st.text_input("Email Address")
 
-    if st.button("Book Ticket"):
-        if not name or not phone or not email:
+        submit = st.form_submit_button("Book Ticket")
+
+    if submit:
+        if not name.strip() or not phone.strip() or not email.strip():
             st.warning("Please fill all passenger details.")
         else:
-            st.success("Booking request submitted successfully!")
-            st.write("Flight ID:", selected_flight)
-            st.write("Passenger Name:", name)
+            booking_id = max(
+                [booking.booking_id for booking in system.bookings],
+                default=1000
+            ) + 1
+
+            passenger_id = max(
+                [booking.passenger.passenger_id for booking in system.bookings],
+                default=0
+            ) + 1
+
+            passenger = Passenger(
+                passenger_id,
+                name,
+                int(age),
+                phone,
+                email
+            )
+
+            booking = Booking(
+                booking_id,
+                passenger,
+                selected_flight
+            )
+
+            if selected_flight.available_seats > 0:
+                system.book_flight(booking)
+
+                if booking in system.bookings:
+                    st.success("Ticket Booked Successfully!")
+                    st.write("Booking ID:", booking_id)
+                    st.write("Passenger Name:", name)
+                    st.write("Flight ID:", selected_flight.flight_id)
+                else:
+                    st.error("Booking could not be completed.")
+            else:
+                st.warning("No seats available.")
+
 
 def my_bookings_page():
     st.title("My Bookings")
     st.write("View your flight booking details here.")
 
-    bookings = [
-        {
-            "Booking ID": "BK1001",
-            "Passenger": "Ali",
-            "Flight ID": "PK301",
-            "Route": "Lahore - Karachi",
-            "Status": "Confirmed"
-        },
-        {
-            "Booking ID": "BK1002",
-            "Passenger": "Sara",
-            "Flight ID": "PK302",
-            "Route": "Karachi - Islamabad",
-            "Status": "Confirmed"
-        }
-    ]
-
     st.subheader("Booking History")
 
-    for booking in bookings:
-        with st.container(border=True):
-            st.write("Booking ID:", booking["Booking ID"])
-            st.write("Passenger:", booking["Passenger"])
-            st.write("Flight ID:", booking["Flight ID"])
-            st.write("Route:", booking["Route"])
-            st.write("Status:", booking["Status"])
+    if not system.bookings:
+        st.info("No bookings found.")
+        return
 
-            if st.button(
-                "Cancel Booking",
-                key=booking["Booking ID"]
-            ):
-                st.warning("Cancellation request submitted.")
+    for booking in system.bookings:
+        with st.container(border=True):
+            st.write("Booking ID:", booking.booking_id)
+            st.write("Passenger:", booking.passenger.name)
+            st.write("Flight ID:", booking.flight.flight_id)
+
+            route = (
+                booking.flight.source
+                + " - "
+                + booking.flight.destination
+            )
+
+            st.write("Route:", route)
+            st.write("Status:", booking.status)
+
+            if booking.status == "Confirmed":
+                if st.button(
+                    "Cancel Booking",
+                    key=f"cancel_{booking.booking_id}"
+                ):
+                    system.cancel_booking(booking.booking_id)
+                    st.success("Booking Cancelled Successfully!")
+                    st.rerun()
 
 
 def main():
