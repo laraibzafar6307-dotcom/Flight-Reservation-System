@@ -220,9 +220,72 @@ def main():
     elif page == "My Bookings":
         my_bookings_page()
 
+    
     elif page == "Admin":
         st.title("Admin Panel")
-        st.info("Admin Panel coming soon.")
+        st.write("Add and manage flight details.")
+
+        st.subheader("Add New Flight")
+
+        with st.form("add_flight_form"):
+
+            flight_id = st.number_input(
+                "Flight ID",
+                min_value=1,
+                step=1
+            )
+
+            source = st.text_input("Source City")
+            destination = st.text_input("Destination City")
+
+            date = st.date_input("Flight Date")
+
+            time = st.text_input(
+                "Flight Time",
+                placeholder="Example: 10:00 AM"
+            )
+
+            price = st.number_input(
+                "Ticket Price",
+                min_value=1,
+                step=500
+            )
+
+            total_seats = st.number_input(
+                "Total Seats",
+                min_value=1,
+                step=1
+            )
+
+            submit = st.form_submit_button("Add Flight")
+
+        if submit:
+
+            if not source.strip() or not destination.strip() or not time.strip():
+                st.warning("Please fill all fields.")
+
+            elif source.strip().lower() == destination.strip().lower():
+                st.warning("Source and destination must be different.")
+
+            else:
+                new_flight = Flight(
+                    int(flight_id),
+                    source.strip(),
+                    destination.strip(),
+                    str(date),
+                    time.strip(),
+                    int(price),
+                    int(total_seats)
+                )
+
+                result = system.add_flight(new_flight)
+
+                if result:
+                    st.success("Flight Added Successfully!")
+                    st.rerun()
+                else:
+                    st.error("Flight ID already exists.")
+
 
 
 if __name__ == "__main__":
