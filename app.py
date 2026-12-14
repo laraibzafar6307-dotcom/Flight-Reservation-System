@@ -1,5 +1,6 @@
 
 import streamlit as st
+import re
 
 from Backend.reservation_system import ReservationSystem
 from Backend.flight import Flight
@@ -110,6 +111,8 @@ def search_flights_page():
                 st.warning("No flights found for this route.")
 
 
+
+
 # ---------------- BOOK TICKET ----------------
 
 def book_ticket_page():
@@ -152,6 +155,18 @@ def book_ticket_page():
 
         if not name.strip() or not phone.strip() or not email.strip():
             st.warning("Please fill all passenger details.")
+
+        elif not re.fullmatch(r"[A-Za-z ]+", name.strip()):
+            st.error("Name should contain only letters and spaces.")
+
+        elif not re.fullmatch(r"03[0-9]{9}", phone.strip()):
+            st.error("Phone number must be 11 digits and start with 03.")
+
+        elif not re.fullmatch(
+            r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}",
+            email.strip()
+        ):
+            st.error("Please enter a valid email address.")
 
         else:
 
