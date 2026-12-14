@@ -8,6 +8,15 @@
         "price": 15000,
         "total_seats": 50,
         "available_seats": 50
-
+    },
+    {
+        "flight_id": 202,
+        "source": "lahore",
+        "destination": "islamabad",
+        "date": "2026-12-25",
+        "time": "2:00 pm",
+        "price": 13000,
+        "total_seats": 40,
+        "available_seats": 40
     }
 ]
