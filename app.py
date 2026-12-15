@@ -399,7 +399,7 @@ def manage_flights_page():
 
                 if system.add_flight(new_flight):
                     st.success("Flight Added Successfully!")
-                    st.rerun()
+                    
                 else:
                     st.error("Flight ID already exists.")
 
@@ -461,7 +461,7 @@ def manage_flights_page():
 
                 if result:
                     st.success("Flight Updated Successfully!")
-                    st.rerun()
+                    
                 else:
                     st.error("Flight could not be updated.")
 
@@ -487,7 +487,7 @@ def manage_flights_page():
 
             if result:
                 st.success("Flight Deleted Successfully!")
-                st.rerun()
+                
             else:
                 st.error("Flight cannot be deleted because booking records exist.")
 
